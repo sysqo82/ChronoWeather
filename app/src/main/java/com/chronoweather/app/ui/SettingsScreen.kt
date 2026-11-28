@@ -40,14 +40,12 @@ import com.chronoweather.app.domain.UnitSystem
 fun SettingsScreen(
     settings: Settings,
     searchResults: List<PlaceDto>,
-    privacyOptionsRequired: Boolean,
     contentPadding: PaddingValues,
     onBack: () -> Unit,
     onUnits: (UnitSystem) -> Unit,
     onInterval: (RefreshInterval) -> Unit,
     onSearch: (String) -> Unit,
     onPlace: (SavedPlace?) -> Unit,
-    onPrivacyOptions: () -> Unit,
 ) {
     var query by remember { mutableStateOf("") }
     val uri = LocalUriHandler.current
@@ -87,13 +85,18 @@ fun SettingsScreen(
             )
         }
         item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
-        if (privacyOptionsRequired) {
-            item { TextButton(onClick = onPrivacyOptions, Modifier.padding(horizontal = 8.dp)) { Text("Privacy & ad consent options") } }
+        item {
+            TextButton(onClick = { uri.openUri(SUPPORT_URL) }, Modifier.padding(horizontal = 8.dp)) {
+                Text("☕ Support ChronoWeather (Buy me a coffee)")
+            }
         }
         item { TextButton(onClick = { uri.openUri("https://open-meteo.com/") }, Modifier.padding(horizontal = 8.dp)) { Text("Weather data by Open-Meteo.com (CC BY 4.0)") } }
         item { Text("Version ${BuildConfig.VERSION_NAME}", fontSize = 12.sp, modifier = Modifier.padding(16.dp)) }
     }
 }
+
+/** Voluntary donations keep the app ad-free (permitted on Open-Meteo's free tier). */
+const val SUPPORT_URL = "https://buymeacoffee.com/sysqo82"
 
 @Composable
 private fun Header(text: String) {

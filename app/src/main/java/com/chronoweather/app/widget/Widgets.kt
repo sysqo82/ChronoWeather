@@ -160,16 +160,30 @@ class CompactHourlyWidget : GlanceAppWidget() {
                 if (data.hours.isEmpty()) {
                     EmptyState(data.refreshing)
                 } else {
-                    Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                        data.hours.forEach { h ->
-                            Column(GlanceModifier.defaultWeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(formatHour(h.time, data.meta?.utcOffsetSeconds ?: 0), style = style(10.sp, DIM))
-                                Image(ImageProvider(weatherIcon(h.weatherCode, h.isDay)), null, GlanceModifier.size(18.dp))
-                                Text("${h.precipitationProbability}%", style = style(9.sp, RAIN))
-                                Text(data.fmt.temp(h.temperature), style = style(12.sp, bold = true))
+                    Column(GlanceModifier.fillMaxSize()) {
+                        // Header: location name + refresh icon.
+                        Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                data.meta?.locationName.orEmpty(),
+                                style = style(11.sp, bold = true),
+                                maxLines = 1,
+                                modifier = GlanceModifier.defaultWeight(),
+                            )
+                            RefreshIcon(data.refreshing)
+                        }
+                        Row(
+                            GlanceModifier.fillMaxWidth().defaultWeight(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            data.hours.forEach { h ->
+                                Column(GlanceModifier.defaultWeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(formatHour(h.time, data.meta?.utcOffsetSeconds ?: 0), style = style(10.sp, DIM))
+                                    Image(ImageProvider(weatherIcon(h.weatherCode, h.isDay)), null, GlanceModifier.size(18.dp))
+                                    Text("${h.precipitationProbability}%", style = style(9.sp, RAIN))
+                                    Text(data.fmt.temp(h.temperature), style = style(12.sp, bold = true))
+                                }
                             }
                         }
-                        Column(GlanceModifier.fillMaxHeight()) { RefreshIcon(data.refreshing) }
                     }
                 }
             }

@@ -14,12 +14,6 @@ val keystoreProps = Properties().apply {
     if (f.exists()) f.inputStream().use { load(it) }
 }
 
-// AdMob IDs from gradle.properties. The App ID (consent form branding) is used everywhere;
-// the real banner unit only in release, debug always loads Google's test banner.
-val admobAppId = (project.findProperty("admobAppId") as String?) ?: "ca-app-pub-3940256099942544~3347511713"
-val testBannerId = "ca-app-pub-3940256099942544/6300978111"
-val admobBannerId = (project.findProperty("admobBannerId") as String?) ?: testBannerId
-
 android {
     namespace = "com.chronoweather.app"
     compileSdk = 35
@@ -28,9 +22,8 @@ android {
         applicationId = "com.chronoweather.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "1.0.5"
-        manifestPlaceholders["admobAppId"] = admobAppId
+        versionCode = 10
+        versionName = "1.0.9"
     }
 
     signingConfigs {
@@ -45,11 +38,7 @@ android {
     }
 
     buildTypes {
-        debug {
-            buildConfigField("String", "ADMOB_BANNER_ID", "\"$testBannerId\"")
-        }
         release {
-            buildConfigField("String", "ADMOB_BANNER_ID", "\"$admobBannerId\"")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -96,8 +85,6 @@ dependencies {
     implementation("androidx.glance:glance-appwidget:1.1.1")
 
     implementation("com.google.android.gms:play-services-location:21.3.0")
-    implementation("com.google.android.gms:play-services-ads:23.6.0")
-    implementation("com.google.android.ump:user-messaging-platform:3.1.0")
 
     testImplementation("junit:junit:4.13.2")
 }

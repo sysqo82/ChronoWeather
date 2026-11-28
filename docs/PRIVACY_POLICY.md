@@ -1,6 +1,6 @@
 # ChronoWeather Privacy Policy
 
-_Last updated: 28 November 2026_
+_Last updated: 28 November 2026 (ads removed)_
 
 ChronoWeather ("the app") provides weather forecasts. This policy explains what data the app handles.
 
@@ -10,10 +10,12 @@ ChronoWeather ("the app") provides weather forecasts. This policy explains what 
 - City searches are sent to the Open-Meteo Geocoding API.
 - The last forecast (including its coordinates) is stored only on your device.
 
-## Advertising
-- The app shows a single banner ad via Google AdMob. Google may collect the Advertising ID, device information and approximate location (IP) to serve and measure ads. See https://policies.google.com/technologies/ads.
-- In regions where consent is required (EEA, UK, certain US states) you are asked for consent through Google's User Messaging Platform. You can change your choice any time in Settings › Privacy & ad consent options.
-- Home screen widgets contain no ads and no tracking SDKs.
+## No ads, no tracking
+- ChronoWeather shows no advertising and contains no advertising, analytics or tracking SDKs.
+- The app does not access your Advertising ID.
+
+## Donations
+- Settings contains an optional "Support ChronoWeather" link to Buy Me a Coffee (https://buymeacoffee.com). It opens in your browser; any payment is handled entirely by Buy Me a Coffee under its own privacy policy. The app receives no payment or personal data.
 
 ## Data retention & deletion
 All app data is stored locally and removed when you uninstall the app or clear its storage.
