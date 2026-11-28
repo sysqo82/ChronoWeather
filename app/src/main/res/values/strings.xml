@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ChronoWeather</string>
+    <string name="widget_compact_name">Compact Hourly</string>
+    <string name="widget_compact_desc">Next 6 hours at a glance</string>
+    <string name="widget_extended_name">Extended Dashboard</string>
+    <string name="widget_extended_desc">Current conditions with an 8-hour timeline</string>
+</resources>
