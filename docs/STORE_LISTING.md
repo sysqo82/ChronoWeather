@@ -7,12 +7,12 @@ ChronoWeather: Hourly Forecast
 
 ## Short description (max 80)
 ```
-Clear hourly forecasts, a 48-hour timeline and home screen widgets. No pop-ups.
+Clear hourly forecasts, a 48-hour timeline and home screen widgets. No ads.
 ```
 
 ## Full description (max 4000)
 ```
-ChronoWeather shows you exactly what the next hours bring, clearly and quickly, without full-screen ads or pop-ups getting in the way.
+ChronoWeather shows you exactly what the next hours bring, clearly and quickly, with no ads getting in the way.
 
 HOUR BY HOUR, AT A GLANCE
 • Smooth 48-hour timeline with weather icons, chance of rain and a live temperature curve
@@ -32,10 +32,10 @@ MADE TO FIT YOU
 • Choose how often data refreshes in the background: every 15 minutes, 30 minutes, 1 hour, 3 hours or manual only
 • Last forecast is saved on your device, so it's there even when you're offline
 
-RESPECTFUL BY DESIGN
-• A single small banner at the bottom of the screen and nothing else: no interstitials, no video ads, no pop-ups
+NO ADS, NO TRACKING
+• Completely ad-free, with no analytics or tracking SDKs
 • Your location is used only to get your forecast
-• You choose your ad privacy preferences, and can change them any time in Settings
+• Enjoying it? An optional "Buy me a coffee" link in Settings helps keep it free
 
 A beautiful animated background shifts with the sky, from bright clear days to stormy nights.
 
