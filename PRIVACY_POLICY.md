@@ -1,6 +1,6 @@
 # ChronoWeather Privacy Policy
 
-_Last updated: [DATE]_
+_Last updated: 28/11/2026
 
 ChronoWeather ("the app") provides weather forecasts. This policy explains what data the app handles.
 
@@ -22,4 +22,4 @@ All app data is stored locally and removed when you uninstall the app or clear i
 The app is not directed at children under 13.
 
 ## Contact
-[CONTACT EMAIL]
+sysqo82@gmail.com
