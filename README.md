@@ -29,7 +29,7 @@ A fast, native Android weather app with no API keys, no ads and no paywalls.</p>
   - Tap the refresh icon to open the app and fetch fresh data straight away.
 - **Background refresh:** every 15 min, 30 min, 1 h or 3 h, or manual only.
 - **Works offline:** the last forecast is cached on the device.
-- **No ads, no tracking:** completely ad-free. If you enjoy it, you can [buy me a coffee](https://buymeacoffee.com/sysqo82).
+- **No ads, no tracking:** completely ad-free. If you enjoy it, you can [buy me a coffee](https://buymeacoffee.com/sysqo82) ☕.
 
 ## 🧱 Tech stack
 
