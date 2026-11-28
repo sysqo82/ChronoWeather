@@ -3,6 +3,9 @@ package com.chronoweather.app.widget
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -11,7 +14,12 @@ import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
+import androidx.glance.action.ActionParameters
 import androidx.glance.action.clickable
+import androidx.glance.appwidget.action.ActionCallback
+import androidx.glance.appwidget.action.actionRunCallback
+import com.chronoweather.app.work.SyncScheduler
+import androidx.glance.appwidget.CircularProgressIndicator
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.action.actionStartActivity
@@ -45,60 +53,112 @@ import com.chronoweather.app.ui.MainActivity
 import com.chronoweather.app.ui.currentHourStart
 import com.chronoweather.app.ui.formatHour
 import com.chronoweather.app.ui.weatherIcon
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 
 private val BG = Color(0xE60B1D3A)
 private val WHITE = ColorProvider(Color.White)
 private val DIM = ColorProvider(Color(0xFFB0C4DE))
 private val RAIN = ColorProvider(Color(0xFF4FC3F7))
 
-private data class WidgetData(val meta: ForecastMetaEntity?, val hours: List<HourlyEntity>, val fmt: UnitFormatter)
+private data class WidgetData(
+    val meta: ForecastMetaEntity?,
+    val hours: List<HourlyEntity>,
+    val fmt: UnitFormatter,
+    val refreshing: Boolean,
+)
 
+/** Initial snapshot, so the first frame isn't empty. */
 private suspend fun load(context: Context, hours: Int): WidgetData {
     val c = context.container
     return WidgetData(
         c.dao.getMeta(),
         c.dao.getHourlyFrom(currentHourStart(), hours),
         UnitFormatter(c.settings.settings.value.units),
+        WidgetRefreshState.isRefreshing(context),
     )
 }
 
+/**
+ * Live data for a running widget session. Glance keeps sessions alive after a tap and only
+ * recomposes on update, so content must observe its sources instead of loading them once.
+ */
+private fun widgetData(context: Context, hours: Int): Flow<WidgetData> {
+    val c = context.container
+    return combine(
+        c.dao.observeMeta(),
+        c.dao.observeHourly(),
+        c.settings.settings,
+        WidgetRefreshState.refreshing(context),
+    ) { meta, hourly, settings, refreshing ->
+        val from = currentHourStart()
+        WidgetData(meta, hourly.filter { it.time >= from }.take(hours), UnitFormatter(settings.units), refreshing)
+    }
+}
+
+@Composable
+private fun rememberWidgetData(context: Context, hours: Int, initial: WidgetData): WidgetData {
+    val data by remember { widgetData(context, hours) }.collectAsState(initial)
+    return data
+}
+
 /** Opens the main activity in the foreground and triggers an immediate sync. */
-private fun refreshIntent(context: Context) =
+private fun openAndRefreshIntent(context: Context) =
     Intent(context, MainActivity::class.java).setAction(MainActivity.ACTION_REFRESH)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+
+/** Refresh icon: syncs in the background without opening the app. */
+class RefreshAction : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        if (WidgetRefreshState.isRefreshing(context)) return
+        WidgetRefreshState.start(context)
+        updateAllWidgets(context) // show the spinner right away
+        SyncScheduler.syncNow(context)
+    }
+}
 
 private fun style(size: TextUnit, color: ColorProvider = WHITE, bold: Boolean = false) =
     TextStyle(color = color, fontSize = size, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal)
 
+/** Refresh icon, or a spinning indicator while a widget-triggered refresh is running. */
 @Composable
-private fun RefreshIcon(context: Context) {
+private fun RefreshIcon(refreshing: Boolean) {
+    if (refreshing) {
+        CircularProgressIndicator(GlanceModifier.size(20.dp), color = WHITE)
+        return
+    }
     Image(
         provider = ImageProvider(R.drawable.ic_refresh),
         contentDescription = "Refresh",
-        modifier = GlanceModifier.size(20.dp).clickable(actionStartActivity(refreshIntent(context))),
+        modifier = GlanceModifier.size(20.dp).clickable(actionRunCallback<RefreshAction>()),
     )
 }
 
+/** Tapping anywhere outside the refresh icon opens the app and refreshes. */
 @Composable
-private fun Container(content: @Composable () -> Unit) {
-    Box(GlanceModifier.fillMaxSize().background(BG).cornerRadius(16.dp).padding(8.dp)) { content() }
+private fun Container(context: Context, content: @Composable () -> Unit) {
+    Box(
+        GlanceModifier.fillMaxSize().background(BG).cornerRadius(16.dp).padding(8.dp)
+            .clickable(actionStartActivity(openAndRefreshIntent(context))),
+    ) { content() }
 }
 
 @Composable
-private fun EmptyState(context: Context) {
+private fun EmptyState(refreshing: Boolean) {
     Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
         Text("Tap refresh to load weather", style = style(12.sp), modifier = GlanceModifier.defaultWeight())
-        RefreshIcon(context)
+        RefreshIcon(refreshing)
     }
 }
 
 class CompactHourlyWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val data = load(context, 6)
+        val initial = load(context, 6)
         provideContent {
-            Container {
+            val data = rememberWidgetData(context, 6, initial)
+            Container(context) {
                 if (data.hours.isEmpty()) {
-                    EmptyState(context)
+                    EmptyState(data.refreshing)
                 } else {
                     Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                         data.hours.forEach { h ->
@@ -109,7 +169,7 @@ class CompactHourlyWidget : GlanceAppWidget() {
                                 Text(data.fmt.temp(h.temperature), style = style(12.sp, bold = true))
                             }
                         }
-                        Column(GlanceModifier.fillMaxHeight()) { RefreshIcon(context) }
+                        Column(GlanceModifier.fillMaxHeight()) { RefreshIcon(data.refreshing) }
                     }
                 }
             }
@@ -119,12 +179,13 @@ class CompactHourlyWidget : GlanceAppWidget() {
 
 class ExtendedDashboardWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val data = load(context, 8)
+        val initial = load(context, 8)
         provideContent {
-            Container {
+            val data = rememberWidgetData(context, 8, initial)
+            Container(context) {
                 val meta = data.meta
                 if (meta == null || data.hours.isEmpty()) {
-                    EmptyState(context)
+                    EmptyState(data.refreshing)
                 } else {
                     Row(GlanceModifier.fillMaxSize()) {
                         Column(GlanceModifier.width(96.dp).fillMaxHeight()) {
@@ -134,7 +195,7 @@ class ExtendedDashboardWidget : GlanceAppWidget() {
                                     GlanceModifier.size(28.dp),
                                 )
                                 Spacer(GlanceModifier.defaultWeight())
-                                RefreshIcon(context)
+                                RefreshIcon(data.refreshing)
                             }
                             Text(data.fmt.temp(meta.currentTemperature), style = style(26.sp, bold = true))
                             Text(meta.locationName, style = style(11.sp), maxLines = 1)

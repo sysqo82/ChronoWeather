@@ -7,6 +7,7 @@ import com.chronoweather.app.data.SettingsRepository
 import com.chronoweather.app.data.WeatherRepository
 import com.chronoweather.app.data.local.WeatherDatabase
 import com.chronoweather.app.data.remote.OpenMeteoApi
+import com.chronoweather.app.widget.WidgetRefreshState
 import com.chronoweather.app.widget.updateAllWidgets
 import com.chronoweather.app.work.SyncScheduler
 
@@ -15,10 +16,14 @@ class AppContainer(private val context: Context) {
     val dao = WeatherDatabase.create(context).dao()
     val repository = WeatherRepository(OpenMeteoApi.create(), dao, settings, LocationProvider(context))
 
-    /** Fetches fresh data and pushes it to every home screen widget. */
+    /** Fetches fresh data and pushes it to every home screen widget (also stopping any widget spinner). */
     suspend fun sync() {
-        repository.refresh()
-        updateAllWidgets(context)
+        try {
+            repository.refresh()
+        } finally {
+            WidgetRefreshState.stop(context)
+            updateAllWidgets(context)
+        }
     }
 }
 

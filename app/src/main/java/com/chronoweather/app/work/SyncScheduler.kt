@@ -4,7 +4,9 @@ import android.content.Context
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
@@ -34,4 +36,15 @@ object SyncScheduler {
             .build()
         wm.enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request)
     }
+
+    /**
+     * One-off background sync (e.g. widget refresh icon); repeated taps while running are ignored.
+     * No network constraint: it runs immediately and fails fast offline, so the widget spinner stops.
+     */
+    fun syncNow(context: Context) {
+        val request = OneTimeWorkRequestBuilder<WeatherSyncWorker>().build()
+        WorkManager.getInstance(context).enqueueUniqueWork(ONE_OFF_NAME, ExistingWorkPolicy.KEEP, request)
+    }
+
+    private const val ONE_OFF_NAME = "weather_sync_now"
 }
