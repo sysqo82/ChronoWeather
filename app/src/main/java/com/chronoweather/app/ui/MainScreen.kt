@@ -39,6 +39,8 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -105,52 +107,57 @@ fun MainScreen(
     var selected by remember { mutableStateOf<HourlyEntity?>(null) }
 
     AmbientBackground(meta?.currentWeatherCode ?: 0, meta?.currentIsDay ?: true) {
-        LazyColumn(
-            Modifier.fillMaxSize(),
-            contentPadding = contentPadding,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            item {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        meta?.locationName ?: "ChronoWeather",
-                        color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.weight(1f).padding(start = 8.dp),
-                    )
-                    IconButton(onClick = onRefresh) { Icon(Icons.Default.Refresh, "Refresh", tint = Color.White) }
-                    IconButton(onClick = onSettings) { Icon(Icons.Default.Settings, "Settings", tint = Color.White) }
-                }
-                if (state.refreshing) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp))
-                state.error?.let {
-                    Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(it, color = Color(0xFFFFCDD2), modifier = Modifier.weight(1f), fontSize = 13.sp)
-                        TextButton(onClick = onDismissError) { Text("OK", color = Color.White) }
+        PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = contentPadding,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                item {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            meta?.locationName ?: "ChronoWeather",
+                            color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.weight(1f).padding(start = 8.dp),
+                        )
+                        IconButton(onClick = onRefresh) { Icon(Icons.Default.Refresh, "Refresh", tint = Color.White) }
+                        IconButton(onClick = onSettings) { Icon(Icons.Default.Settings, "Settings", tint = Color.White) }
+                    }
+                    if (state.refreshing) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+                    state.error?.let {
+                        Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(it, color = Color(0xFFFFCDD2), modifier = Modifier.weight(1f), fontSize = 13.sp)
+                            TextButton(onClick = onDismissError) { Text("OK", color = Color.White) }
+                        }
                     }
                 }
-            }
-            if (meta == null) {
+                if (meta == null) {
+                    item {
+                        Text(
+                            if (state.refreshing) "Loading forecast…" else "No forecast yet. Tap refresh.",
+                            color = Color.White, modifier = Modifier.padding(24.dp),
+                        )
+                    }
+                    return@LazyColumn
+                }
+                item { Hero(state, fmt) }
+                item { Timeline(state.hourly, fmt, offset) { selected = it } }
+                item { DailyCard(state, fmt) }
                 item {
                     Text(
-                        if (state.refreshing) "Loading forecast…" else "No forecast yet. Tap refresh.",
-                        color = Color.White, modifier = Modifier.padding(24.dp),
+                        "Weather data by Open-Meteo.com",
+                        color = Dim, fontSize = 11.sp, modifier = Modifier.fillMaxWidth().padding(8.dp),
                     )
                 }
-                return@LazyColumn
-            }
-            item { Hero(state, fmt) }
-            item { Timeline(state.hourly, fmt, offset) { selected = it } }
-            item { DailyCard(state, fmt) }
-            item {
-                Text(
-                    "Weather data by Open-Meteo.com",
-                    color = Dim, fontSize = 11.sp, modifier = Modifier.fillMaxWidth().padding(8.dp),
-                )
             }
         }
     }
 
     selected?.let { hour ->
-        ModalBottomSheet(onDismissRequest = { selected = null }) {
+        ModalBottomSheet(
+            onDismissRequest = { selected = null },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        ) {
             HourDetails(hour, fmt, offset)
         }
     }
