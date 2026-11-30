@@ -212,7 +212,7 @@ class ExtendedDashboardWidget : GlanceAppWidget() {
                                 RefreshIcon(data.refreshing)
                             }
                             Text(data.fmt.temp(meta.currentTemperature), style = style(26.sp, bold = true))
-                            Text(meta.locationName, style = style(11.sp), maxLines = 1)
+                            Text(meta.locationName, style = style(11.sp), maxLines = 2)
                             Text("Feels ${data.fmt.temp(meta.currentApparentTemperature)}", style = style(10.sp, DIM))
                         }
                         Spacer(GlanceModifier.width(6.dp))
