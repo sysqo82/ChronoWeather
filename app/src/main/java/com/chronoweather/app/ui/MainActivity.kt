@@ -2,7 +2,10 @@ package com.chronoweather.app.ui
 
 import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
+import androidx.core.content.ContextCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.viewModels
 import androidx.activity.compose.BackHandler
@@ -48,6 +51,19 @@ class MainActivity : ComponentActivity() {
 
     private val permissionLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         viewModel.refresh()
+        requestBackgroundLocationOnce()
+    }
+
+    private val backgroundLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+
+    /** Lets widget/background syncs read the current location. Asked once, after foreground access is granted. */
+    private fun requestBackgroundLocationOnce() {
+        val prefs = getSharedPreferences("permissions", MODE_PRIVATE)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || prefs.getBoolean("bg_asked", false)) return
+        if (!hasLocationPermission() || container.settings.settings.value.place != null) return
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED) return
+        prefs.edit().putBoolean("bg_asked", true).apply()
+        backgroundLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -116,6 +132,7 @@ class MainActivity : ComponentActivity() {
             permissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
         } else {
             viewModel.refresh()
+            requestBackgroundLocationOnce()
         }
     }
 
