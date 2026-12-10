@@ -17,7 +17,10 @@ import java.util.concurrent.TimeUnit
 class WeatherSyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result =
         runCatching { applicationContext.container.sync() }
-            .fold({ Result.success() }, { if (runAttemptCount < 3) Result.retry() else Result.failure() })
+            .fold({ Result.success() }, {
+                // Widget-triggered one-off syncs fail fast so the spinner stops instead of waiting out a backoff.
+                if (ONE_OFF_TAG in tags || runAttemptCount >= 3) Result.failure() else Result.retry()
+            })
 }
 
 object SyncScheduler {
@@ -42,9 +45,11 @@ object SyncScheduler {
      * No network constraint: it runs immediately and fails fast offline, so the widget spinner stops.
      */
     fun syncNow(context: Context) {
-        val request = OneTimeWorkRequestBuilder<WeatherSyncWorker>().build()
-        WorkManager.getInstance(context).enqueueUniqueWork(ONE_OFF_NAME, ExistingWorkPolicy.KEEP, request)
+        val request = OneTimeWorkRequestBuilder<WeatherSyncWorker>().addTag(ONE_OFF_TAG).build()
+        WorkManager.getInstance(context).enqueueUniqueWork(ONE_OFF_NAME, ExistingWorkPolicy.REPLACE, request)
     }
 
     private const val ONE_OFF_NAME = "weather_sync_now"
 }
+
+private const val ONE_OFF_TAG = "one_off"

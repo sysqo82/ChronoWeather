@@ -36,6 +36,17 @@ interface OpenMeteoApi {
         @Query("format") format: String = "json",
     ): GeocodingResponse
 
+    /** OpenStreetMap Nominatim reverse geocoding: names the exact town/village at the coordinates. */
+    @GET("https://nominatim.openstreetmap.org/reverse")
+    suspend fun reverse(
+        @Query("lat") latitude: Double,
+        @Query("lon") longitude: Double,
+        @Query("format") format: String = "jsonv2",
+        @Query("zoom") zoom: Int = 14,
+        @Query("addressdetails") addressDetails: Int = 1,
+        @retrofit2.http.Header("User-Agent") userAgent: String = "ChronoWeather-Android",
+    ): ReverseResponse
+
     companion object {
         val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
 
@@ -95,6 +106,29 @@ data class DailyDto(
     val sunset: List<Long?>,
     @SerialName("precipitation_probability_max") val precipitationProbabilityMax: List<Int?>,
 )
+
+@Serializable
+data class ReverseResponse(
+    val address: ReverseAddress? = null,
+    @SerialName("display_name") val displayName: String? = null,
+)
+
+@Serializable
+data class ReverseAddress(
+    val town: String? = null,
+    val city: String? = null,
+    val village: String? = null,
+    val hamlet: String? = null,
+    val suburb: String? = null,
+    val neighbourhood: String? = null,
+    val quarter: String? = null,
+    @SerialName("city_district") val cityDistrict: String? = null,
+    val road: String? = null,
+    val county: String? = null,
+) {
+    /** Most specific settlement name. */
+    fun bestName(): String? = listOf(village, hamlet, town, city, suburb, county).firstOrNull { !it.isNullOrBlank() }
+}
 
 @Serializable
 data class GeocodingResponse(val results: List<PlaceDto> = emptyList())
