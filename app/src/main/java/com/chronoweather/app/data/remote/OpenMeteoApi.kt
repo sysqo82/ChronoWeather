@@ -126,8 +126,10 @@ data class ReverseAddress(
     val road: String? = null,
     val county: String? = null,
 ) {
-    /** Most specific settlement name. */
-    fun bestName(): String? = listOf(village, hamlet, town, city, suburb, county).firstOrNull { !it.isNullOrBlank() }
+    /** Most specific (closest) place name, smallest area first. */
+    fun bestName(): String? =
+        listOf(neighbourhood, quarter, hamlet, suburb, village, town, cityDistrict, city, county)
+            .firstOrNull { !it.isNullOrBlank() }
 }
 
 @Serializable

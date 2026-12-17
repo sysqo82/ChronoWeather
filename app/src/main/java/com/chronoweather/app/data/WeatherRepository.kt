@@ -14,7 +14,6 @@ class WeatherRepository(
     private val dao: WeatherDao,
     private val settings: SettingsRepository,
     private val location: LocationProvider,
-    private val placeLog: PlaceLog,
 ) {
     val meta = dao.observeMeta()
     val hourly = dao.observeHourly()
@@ -49,9 +48,7 @@ class WeatherRepository(
                 .getOrNull()
         }
         val chosen = osm?.address?.bestName()
-        val fallback = if (chosen == null) location.placeName(lat, lon) else null
-        placeLog.append("$lat,$lon display_name=${osm?.displayName} address=${osm?.address} chosen=${chosen ?: "fallback:$fallback"}")
-        return chosen ?: fallback ?: "Current location"
+        return chosen ?: location.placeName(lat, lon) ?: "Current location"
     }
 
     suspend fun search(query: String): List<PlaceDto> = api.search(query).results
