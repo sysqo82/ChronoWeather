@@ -18,3 +18,7 @@
 # every one-time WorkManager job (including Glance widget updates) and the widget refresh tap.
 -keepclassmembers class * extends androidx.work.InputMerger { <init>(); }
 -keepclassmembers class * implements androidx.glance.appwidget.action.ActionCallback { <init>(); }
+
+# Glance finds a widget's home screen instances by its class name. R8 otherwise merges the two
+# widget classes into one, so updating the compact widget also redraws the extended one.
+-keep class * extends androidx.glance.appwidget.GlanceAppWidget

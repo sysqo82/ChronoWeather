@@ -27,8 +27,8 @@ android {
         applicationId = "com.chronoweather.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 24
-        versionName = "1.1.2"
+        versionCode = 25
+        versionName = "1.1.3"
     }
 
     signingConfigs {
