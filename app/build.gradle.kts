@@ -7,6 +7,12 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
+androidComponents {
+    onVariants { variant ->
+        variant.outputs.forEach { it.outputFileName.set("ChronoWeather.apk") }
+    }
+}
+
 // Release signing is read from keystore.properties (git-ignored) when present.
 val keystoreProps = Properties().apply {
     val f = rootProject.file("keystore.properties")
@@ -21,8 +27,8 @@ android {
         applicationId = "com.chronoweather.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 21
-        versionName = "1.0.20"
+        versionCode = 22
+        versionName = "1.1.0"
     }
 
     signingConfigs {
