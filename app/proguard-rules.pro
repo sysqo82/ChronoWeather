@@ -13,3 +13,8 @@
 -keep interface com.chronoweather.app.data.remote.OpenMeteoApi { *; }
 -dontwarn okhttp3.**
 -dontwarn okio.**
+
+# Instantiated by reflection; R8 strips their no-arg constructors otherwise, which breaks
+# every one-time WorkManager job (including Glance widget updates) and the widget refresh tap.
+-keepclassmembers class * extends androidx.work.InputMerger { <init>(); }
+-keepclassmembers class * implements androidx.glance.appwidget.action.ActionCallback { <init>(); }
