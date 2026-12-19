@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -58,13 +57,10 @@ import androidx.compose.ui.unit.sp
 import com.chronoweather.app.data.local.HourlyEntity
 import com.chronoweather.app.domain.UnitFormatter
 import com.chronoweather.app.domain.WeatherCondition
-import com.chronoweather.app.domain.compassPoint
-import com.chronoweather.app.domain.windArrow
-import kotlin.math.roundToInt
 
-private val CardBg = Color(0x1FFFFFFF)
-private val Dim = Color(0xFFCFD8E3)
-private val RainBlue = Color(0xFF81D4FA)
+internal val CardBg = Color(0x1FFFFFFF)
+internal val Dim = Color(0xFFCFD8E3)
+internal val RainBlue = Color(0xFF81D4FA)
 
 /** Deep, saturated gradients only, so white and light-blue text always keeps strong contrast. */
 private fun skyColors(code: Int, isDay: Boolean): List<Color> = when {
@@ -157,6 +153,7 @@ fun MainScreen(
         ModalBottomSheet(
             onDismissRequest = { selected = null },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = skyColors(hour.weatherCode, hour.isDay).first(),
         ) {
             HourDetails(hour, fmt, offset)
         }
@@ -243,35 +240,5 @@ private fun DailyCard(state: UiState, fmt: UnitFormatter) {
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun HourDetails(h: HourlyEntity, fmt: UnitFormatter, offset: Int) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
-        Text(
-            "${formatHour(h.time, offset)} · ${WeatherCondition.fromWmo(h.weatherCode).label}",
-            fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
-        )
-        Spacer(Modifier.height(12.dp))
-        DetailRow("Temperature", fmt.temp(h.temperature))
-        DetailRow("Feels like", fmt.temp(h.apparentTemperature))
-        DetailRow("Precipitation chance", "${h.precipitationProbability}%")
-        DetailRow("Rain", fmt.rain(h.rain))
-        DetailRow("Snowfall", fmt.snow(h.snowfall))
-        DetailRow("Wind", "${windArrow(h.windDirection)} ${fmt.wind(h.windSpeed)} ${compassPoint(h.windDirection)} (${h.windDirection}°)")
-        DetailRow("Gusts", fmt.wind(h.windGusts))
-        DetailRow("Humidity", "${h.humidity}%")
-        DetailRow("Pressure", fmt.pressure(h.pressure))
-        DetailRow("UV index", "%.1f".format(h.uvIndex))
-        DetailRow("Solar radiation", "${h.solarRadiation.roundToInt()} W/m²")
-    }
-}
-
-@Composable
-private fun DetailRow(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-        Text(label, modifier = Modifier.weight(1f))
-        Text(value, fontWeight = FontWeight.Medium)
     }
 }
