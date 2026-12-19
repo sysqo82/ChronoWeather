@@ -52,6 +52,15 @@ class UnitsTest {
     }
 
     @Test
+    fun uvLabels() {
+        assertEquals("Low", uvLabel(2.9))
+        assertEquals("Moderate", uvLabel(3.0))
+        assertEquals("High", uvLabel(6.0))
+        assertEquals("Very high", uvLabel(8.0))
+        assertEquals("Extreme", uvLabel(11.0))
+    }
+
+    @Test
     fun wmoCodes() {
         assertEquals(WeatherCondition.CLEAR, WeatherCondition.fromWmo(0))
         assertEquals(WeatherCondition.MAINLY_CLEAR, WeatherCondition.fromWmo(2))

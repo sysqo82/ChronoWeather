@@ -43,3 +43,12 @@ fun compassPoint(directionDeg: Int): String {
     val points = listOf("N", "NE", "E", "SE", "S", "SW", "W", "NW")
     return points[(((directionDeg % 360 + 360) % 360 + 22.5) / 45).toInt() % 8]
 }
+
+/** WHO exposure category for a UV index. */
+fun uvLabel(uv: Double): String = when {
+    uv < 3 -> "Low"
+    uv < 6 -> "Moderate"
+    uv < 8 -> "High"
+    uv < 11 -> "Very high"
+    else -> "Extreme"
+}
