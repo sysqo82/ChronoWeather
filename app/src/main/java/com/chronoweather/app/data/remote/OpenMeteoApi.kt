@@ -111,7 +111,39 @@ data class DailyDto(
 data class ReverseResponse(
     val address: ReverseAddress? = null,
     @SerialName("display_name") val displayName: String? = null,
+    val name: String? = null,
+    @SerialName("addresstype") val addressType: String? = null,
+    val lat: String? = null,
+    val lon: String? = null,
 )
+
+private const val TOWN_RADIUS_KM = 1.5
+private val TOWN_TYPES = setOf("town", "city")
+
+/**
+ * Names an [area] (zoom 14 result) by its [town] (zoom 12 result) when the area is part of a town and its centre
+ * lies within 1.5 km of the town centre (e.g. New Town → Horsham), else by the area itself (Littlehaven, Roffey).
+ * Boroughs and districts never replace the area name. Parts of a village are always named by the village.
+ */
+fun areaOrTownName(area: ReverseResponse?, town: ReverseResponse?): String? {
+    val address = area?.address ?: return null
+    address.parentVillage()?.let { return it }
+    val name = address.bestName()
+    if (!address.isPartOfTown() || town?.addressType !in TOWN_TYPES || town?.name.isNullOrBlank()) return name
+    val d = distanceKm(area.lat, area.lon, town?.lat, town?.lon) ?: return name
+    return if (d <= TOWN_RADIUS_KM) town?.name else name
+}
+
+/** Equirectangular distance; accurate enough at town scale. Null if any coordinate is missing. */
+private fun distanceKm(lat1: String?, lon1: String?, lat2: String?, lon2: String?): Double? {
+    val a = lat1?.toDoubleOrNull() ?: return null
+    val b = lon1?.toDoubleOrNull() ?: return null
+    val c = lat2?.toDoubleOrNull() ?: return null
+    val d = lon2?.toDoubleOrNull() ?: return null
+    val x = Math.toRadians(d - b) * Math.cos(Math.toRadians((a + c) / 2))
+    val y = Math.toRadians(c - a)
+    return 6371.0 * Math.sqrt(x * x + y * y)
+}
 
 @Serializable
 data class ReverseAddress(
@@ -130,6 +162,14 @@ data class ReverseAddress(
     fun bestName(): String? =
         listOf(neighbourhood, quarter, hamlet, suburb, village, town, cityDistrict, city, county)
             .firstOrNull { !it.isNullOrBlank() }
+
+    /** The village when the best name is a part of it (neighbourhood, quarter or suburb), e.g. Wickhurst Green → Broadbridge Heath. */
+    fun parentVillage(): String? =
+        village?.takeIf { it.isNotBlank() && listOf(neighbourhood, quarter, suburb).any { p -> !p.isNullOrBlank() } }
+
+    /** True when the best name is a part of a town (neighbourhood…suburb), not a settlement or part of a village. */
+    fun isPartOfTown(): Boolean =
+        parentVillage() == null && listOf(neighbourhood, quarter, hamlet, suburb).any { !it.isNullOrBlank() }
 }
 
 @Serializable

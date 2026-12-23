@@ -1,8 +1,15 @@
 package com.chronoweather.app.work
 
 import android.content.Context
+import android.content.pm.ServiceInfo
+import android.os.Build
+import androidx.core.app.NotificationChannelCompat
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
+import androidx.work.ForegroundInfo
+import com.chronoweather.app.R
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
@@ -15,12 +22,39 @@ import com.chronoweather.app.domain.RefreshInterval
 import java.util.concurrent.TimeUnit
 
 class WeatherSyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
-    override suspend fun doWork(): Result =
-        runCatching { applicationContext.container.sync() }
+    override suspend fun doWork(): Result {
+        // Background apps only get throttled, stale location fixes; a location foreground service gets a fresh one.
+        // Allowed right after a widget tap; if the system refuses, sync anyway with whatever fix is available.
+        if (ONE_OFF_TAG in tags) runCatching { setForeground(foregroundInfo()) }
+        return runCatching { applicationContext.container.sync() }
             .fold({ Result.success() }, {
                 // Widget-triggered one-off syncs fail fast so the spinner stops instead of waiting out a backoff.
                 if (ONE_OFF_TAG in tags || runAttemptCount >= 3) Result.failure() else Result.retry()
             })
+    }
+
+    private fun foregroundInfo(): ForegroundInfo {
+        val nm = NotificationManagerCompat.from(applicationContext)
+        nm.createNotificationChannel(
+            NotificationChannelCompat.Builder(CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_LOW)
+                .setName("Weather updates").build(),
+        )
+        val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_refresh)
+            .setContentTitle("Updating weather…")
+            .setOngoing(true)
+            .build()
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ForegroundInfo(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
+        } else {
+            ForegroundInfo(NOTIFICATION_ID, notification)
+        }
+    }
+
+    private companion object {
+        const val CHANNEL_ID = "weather_sync"
+        const val NOTIFICATION_ID = 1
+    }
 }
 
 object SyncScheduler {
