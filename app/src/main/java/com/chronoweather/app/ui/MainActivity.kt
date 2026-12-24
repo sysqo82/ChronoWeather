@@ -102,6 +102,7 @@ class MainActivity : ComponentActivity() {
                                     onInterval = vm::setRefreshInterval,
                                     onSearch = vm::search,
                                     onPlace = vm::choosePlace,
+                                    onRemovePlace = vm::removePlace,
                                 )
                             } else {
                                 MainScreen(state, vm::refresh, { showSettings = true }, vm::dismissError, insets)

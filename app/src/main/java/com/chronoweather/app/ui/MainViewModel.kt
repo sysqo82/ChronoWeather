@@ -81,4 +81,10 @@ class MainViewModel(private val appContext: Context, private val container: AppC
         searchResults.value = emptyList()
         refresh()
     }
+
+    fun removePlace(place: SavedPlace) {
+        val wasActive = container.settings.settings.value.place == place
+        container.settings.removePlace(place)
+        if (wasActive) refresh()
+    }
 }
