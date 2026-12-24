@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -46,6 +47,7 @@ fun SettingsScreen(
     onInterval: (RefreshInterval) -> Unit,
     onSearch: (String) -> Unit,
     onPlace: (SavedPlace?) -> Unit,
+    onRemovePlace: (SavedPlace) -> Unit,
 ) {
     var query by remember { mutableStateOf("") }
     val uri = LocalUriHandler.current
@@ -64,7 +66,9 @@ fun SettingsScreen(
         items(RefreshInterval.entries) { r -> Choice(r.label, settings.refreshInterval == r) { onInterval(r) } }
         item { Header("Location") }
         item { Choice("Use device location", settings.place == null) { onPlace(null) } }
-        settings.place?.let { p -> item { Choice(p.name, true) {} } }
+        items(settings.places) { p ->
+            Choice(p.name, settings.place == p, onRemove = { onRemovePlace(p) }) { onPlace(p) }
+        }
         item {
             OutlinedTextField(
                 value = query,
@@ -104,12 +108,13 @@ private fun Header(text: String) {
 }
 
 @Composable
-private fun Choice(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun Choice(label: String, selected: Boolean, onRemove: (() -> Unit)? = null, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(selected = selected, onClick = onClick)
-        Column { Text(label) }
+        Column(Modifier.weight(1f)) { Text(label) }
+        onRemove?.let { IconButton(onClick = it) { Icon(Icons.Filled.Delete, "Remove $label") } }
     }
 }
