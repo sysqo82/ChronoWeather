@@ -89,6 +89,10 @@ Read the full [Privacy Policy](https://sysqo82.github.io/ChronoWeather/docs/PRIV
 
 Signing, the Play Console Data Safety answers and the Open-Meteo licence notes are documented in [docs/RELEASE.md](docs/RELEASE.md).
 
+## 📥 Download
+
+Get the latest version from the [Releases](https://github.com/sysqo82/ChronoWeather/releases) page.
+
 ## 🙏 Attribution
 
 Weather data by [Open-Meteo.com](https://open-meteo.com/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
